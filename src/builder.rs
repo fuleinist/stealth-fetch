@@ -129,3 +129,81 @@ impl Default for StealthClientBuilder {
         Self::new()
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::client::StealthClient;
+    use std::time::Duration;
+
+    #[test]
+    fn test_builder_defaults() {
+        let builder = StealthClientBuilder::new();
+        let client = builder.build();
+        assert!(client.is_ok());
+    }
+
+    #[test]
+    fn test_builder_user_agent_pool_enabled() {
+        let client = StealthClient::builder()
+            .user_agent_pool(true)
+            .build();
+        assert!(client.is_ok());
+    }
+
+    #[test]
+    fn test_builder_fingerprint_session_enabled() {
+        let client = StealthClient::builder()
+            .fingerprint_session(true)
+            .build();
+        assert!(client.is_ok());
+    }
+
+    #[test]
+    fn test_builder_respect_robots_txt() {
+        let client = StealthClient::builder()
+            .respect_robots_txt(true)
+            .build();
+        assert!(client.is_ok());
+    }
+
+    #[test]
+    fn test_builder_timeout() {
+        let client = StealthClient::builder()
+            .timeout(Duration::from_secs(60))
+            .build();
+        assert!(client.is_ok());
+    }
+
+    #[test]
+    fn test_delay_strategy_random() {
+        let strategy = DelayStrategy::Random {
+            min: Duration::from_millis(100),
+            max: Duration::from_millis(500),
+        };
+        // Verify delays fall within range
+        for _ in 0..10 {
+            let d = strategy.next_delay(0);
+            assert!(d >= Duration::from_millis(100));
+            assert!(d <= Duration::from_millis(500));
+        }
+    }
+
+    #[test]
+    fn test_delay_strategy_fixed() {
+        let strategy = DelayStrategy::Fixed(Duration::from_secs(2));
+        assert_eq!(strategy.next_delay(0), Duration::from_secs(2));
+    }
+
+    #[test]
+    fn test_delay_strategy_exponential() {
+        let strategy = DelayStrategy::Exponential {
+            base: Duration::from_secs(1),
+            max: Duration::from_secs(8),
+        };
+        assert_eq!(strategy.next_delay(0), Duration::from_secs(1));
+        assert_eq!(strategy.next_delay(1), Duration::from_secs(2));
+        assert_eq!(strategy.next_delay(2), Duration::from_secs(4));
+        assert_eq!(strategy.next_delay(3), Duration::from_secs(8)); // capped
+    }
+}

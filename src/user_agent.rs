@@ -108,4 +108,53 @@ mod tests {
         assert_eq!(pool.next_round_robin(), "ua3");
         assert_eq!(pool.next_round_robin(), "ua1");
     }
+
+    #[test]
+    fn test_random_ua() {
+        let pool = UserAgentPool::default();
+        let ua = pool.random();
+        assert!(!ua.is_empty());
+        assert!(ua.starts_with("Mozilla/"));
+    }
+}
+
+#[cfg(test)]
+mod builder_tests {
+    use crate::StealthClient;
+    use std::time::Duration;
+
+    #[test]
+    fn test_delay_random_method() {
+        // Test the delay_random builder method exists and works
+        let client = StealthClient::builder()
+            .user_agent_pool(true)
+            .fingerprint_session(true)
+            .delay_random(Duration::from_millis(100), Duration::from_millis(500))
+            .max_retries(3)
+            .build();
+        assert!(client.is_ok());
+    }
+
+    #[test]
+    fn test_max_retries_setter() {
+        let client = StealthClient::builder()
+            .user_agent_pool(true)
+            .max_retries(5)
+            .build();
+        assert!(client.is_ok());
+    }
+
+    #[test]
+    fn test_custom_agents() {
+        let custom_uas = vec![
+            "CustomAgent/1.0".into(),
+            "CustomAgent/2.0".into(),
+        ];
+        let client = StealthClient::builder()
+            .user_agents(custom_uas)
+            .fingerprint_session(true)
+            .delay_fixed(Duration::from_millis(100))
+            .build();
+        assert!(client.is_ok());
+    }
 }
